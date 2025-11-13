@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="index.html">← Back to Library</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"></div>
+    </div>
+  </header>
+  <main class="container">
+    <section class="page-head">
+      <h1 id="scn-title">Scenario</h1>
+      <p class="muted" id="scn-sub">—</p>
+    </section>
+
+    <section class="table-wrap">
+      <table id="detail" aria-label="Scenario details">
+        <thead><tr><th>Field</th><th>Value</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <a id="go-analysis" class="btn primary" href="#">Go to Scenario Analysis →</a>
+    </div>
+  </main>
+
+  <script>
+  const qs = s => document.querySelector(s);
+  const getParam = (k) => new URLSearchParams(location.search).get(k);
+  function loadLibrary(){ try{ const d=localStorage.getItem('scenario_library_rows'); if(d) return JSON.parse(d);}catch(e){} return []; }
+  const rows = loadLibrary();
+  const id = getParam('id') || localStorage.getItem('scenario_library_selected');
+  const model = rows.find(r => r.id === id);
+
+  qs('#scn-title').textContent = model ? (model.name || 'Scenario') : 'Scenario';
+  qs('#scn-sub').textContent   = model ? (model.description || '') : '';
+
+  const tbody = document.querySelector('#detail tbody');
+  if(model){
+    const fv = model.forecastVersion ? `${model.forecastVersion.type} — ${model.forecastVersion.month} ${model.forecastVersion.year}` : '—';
+    const entries = [
+      ['Scenario', model.name],
+      ['Description', model.description || '—'],
+      ['Brands', (model.brands || []).join(', ') || '—'],
+      ['Market', model.market || '—'],
+      ['Forecast Version', fv],
+      ['Selected Period', model.selectedPeriod || '—'],
+      ['Selected Time', model.selectedTime || '—'],
+      ['Material Type', model.materialType || '—'],
+      ['Users', (model.users || []).join(', ') || '—']
+    ];
+    tbody.innerHTML = entries.map(([k,v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join('');
+  } else {
+    tbody.innerHTML = '<tr><td colspan="2">Scenario not found. Go back to the Library.</td></tr>';
+  }
+
+  const btn = qs('#go-analysis');
+  const idParam = encodeURIComponent(id || '');
+  btn.href = `./scenario-analysis.html?id=${idParam}`;
+  </script>
+</body>
+</html>

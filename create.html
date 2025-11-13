@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="index.html">← Back to Library</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Create New Scenario</h1>
+      <p class="muted">Start with the flowchart, then click <b>Configure Scenario</b> to define details.</p>
+    </section>
+
+    <section class="flow-steps" aria-label="Scenario creation steps">
+      <div class="step"><span class="bubble orange">1</span><span class="step-label">Scope</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue">2</span><span class="step-label">Exception Flow</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble yellow">3</span><span class="step-label">Flow Re‑routing</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue-300">4</span><span class="step-label">Mode of Transportation</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble orange">5</span><span class="step-label">Summary</span></div>
+    </section>
+
+    <section class="card" style="display:flex;justify-content:space-between;align-items:center">
+      <div><b>Configure your scenario</b><div class="muted">Supply/Demand, forecast version, materials, start & end dates.</div></div>
+      <a class="btn primary" href="configure.html">Configure Scenario →</a>
+    </section>
+  </main>
+</body>
+</html>

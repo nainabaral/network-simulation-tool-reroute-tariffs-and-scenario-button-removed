@@ -1,0 +1,12 @@
+Scenario,Material,Operating Unit,Brand,Market,Temp,Controlled,Forecast,Packaging Site,Quantity,RDC+LOC Costs,Transport Cost,Total Cost,RDC+LOC CO2,Transport CO2,Total CO2,Avg Warehouse (days),Avg Transport (days),Avg Total (days),Service Distance (km),Service Stock (%),Stock Redundancy (%),Alternative Trading (%),Controlled Drugs (#),Lane Consolidation (%),Sanctioned Controlled (%),Origin node,Destination node
+demo1,ATV-100,OU-CH,CardioCare,USA,Cold Chain,No,2025-03,Singapore-Hub,12000,450000,240000,690000,42,96,138,5,12,17,9800,92,18,12,1,28,4,Singapore-Hub,New Jersey-DC
+demo1,ATV-200,OU-US,CardioCare,Germany,Ambient,Yes,2025-03,New York-Plant,8500,380000,650000,1030000,38,310,348,7,9,16,6200,89,22,6,3,35,12,New York-Plant,Hamburg-DC
+demo1,INS-10,OU-JP,Immunix,Japan,Cold Chain,No,2025-03,Singapore-Hub,15600,220000,110000,330000,20,54,74,4,8,12,5600,94,16,9,0,18,2,Singapore-Hub,Tokyo-DC
+demo1,INS-20,OU-BR,Immunix,Brazil,Ambient,No,2025-03,Dublin-Plant,9000,260000,320000,580000,24,140,164,6,14,20,7200,88,20,8,0,22,3,Dublin-Plant,São Paulo-DC
+demo1,ONC-500,OU-CH,OncoPlus,Germany,Ambient,Yes,2025-03,Basel-DC,7000,480000,870000,1350000,46,415,461,9,15,24,6400,86,25,11,2,40,14,Basel-DC,Hamburg-DC
+demo1,API-1,OU-CN,Generics,USA,Ambient,No,2025-03,Shanghai-DC,22000,300000,1580000,1880000,18,304,322,8,13,21,10400,90,19,7,0,26,5,Shanghai-DC,Los Angeles-DC
+demo1,VAC-7,OU-SG,Preventa,Japan,Cold Chain,No,2025-03,Singapore-Hub,11000,210000,130000,340000,16,60,76,5,7,12,5200,95,15,12,0,20,3,Singapore-Hub,Tokyo-DC
+test 1,ATV-100,OU-CH,CardioCare,USA,Ambient,No,2025-03,Basel-DC,8000,210000,240000,450000,18,96,114,6,10,16,9300,91,17,10,0,25,4,Basel-DC,New Jersey-DC
+test 1,API-1,OU-CN,Generics,USA,Ambient,No,2025-03,Shanghai-DC,16000,250000,920000,1170000,14,210,224,7,11,18,10400,90,18,7,0,24,3,Shanghai-DC,Los Angeles-DC
+test 2,ONC-500,OU-CH,OncoPlus,Germany,Cold Chain,Yes,2025-03,Basel-DC,6500,420000,790000,1210000,44,390,434,10,16,26,6400,87,26,12,2,39,13,Basel-DC,Hamburg-DC
+test 2,INS-20,OU-BR,Immunix,Brazil,Ambient,No,2025-03,Dublin-Plant,7200,240000,300000,540000,22,128,150,6,13,19,7200,88,20,8,0,21,3,Dublin-Plant,São Paulo-DC

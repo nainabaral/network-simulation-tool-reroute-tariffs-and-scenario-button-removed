@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right">
+        <a href="create.html" class="btn small primary">+ Create New Scenario</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Scenarios Library</h1>
+      <p class="muted">Browse and open scenarios. Click a scenario name to view details.</p>
+    </section>
+
+    <section class="controls">
+      <div class="row">
+        <input id="search" class="input" placeholder="Search scenarios, brands, market…" />
+        <select id="brand-filter" class="dropdown">
+          <option value="">All brands</option>
+        </select>
+        <select id="market-filter" class="dropdown">
+          <option value="">All markets</option>
+        </select>
+        <select id="type-filter" class="dropdown">
+          <option value="">All forecast types</option>
+          <option value="Supply">Supply</option>
+          <option value="Demand">Demand</option>
+        </select>
+        <button id="reset" class="btn">Reset</button>
+      </div>
+    </section>
+
+    <section class="table-wrap">
+      <table id="scenarios-table" aria-label="Scenarios Library table">
+        <thead>
+          <tr>
+            <th data-key="name">Scenario</th>
+            <th data-key="description">Description</th>
+            <th data-key="brands">Brands</th>
+            <th data-key="market">Market</th>
+            <th data-key="forecastVersion">Forecast Version</th>
+            <th data-key="selectedPeriod">Selected Period</th>
+            <th data-key="selectedTime">Selected Time</th>
+            <th data-key="materialType">Material Type</th>
+            <th data-key="users">Users</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-row">
+      <div>© Network Simulation Tool</div>
+      <div class="footer-links">
+        <a class="link" href="#" aria-disabled="true">Privacy</a>
+        <a class="link" href="#" aria-disabled="true">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Inline dataset fallback -->
+  <script id="scenarios-data" type="application/json">
+  {
+    "rows":[
+      {
+        "id":"test-1",
+        "name":"test 1",
+        "description":"Baseline Atlantic flow",
+        "brands":["Oncology"],
+        "market":"US & EU",
+        "forecastVersion":{"type":"Supply","month":"November","year":2025},
+        "selectedPeriod":"Nov 2025 – Jan 2026",
+        "selectedTime":"Week 45 – Week 04",
+        "materialType":"Finished Goods",
+        "users":["Naina (Owner)","Priya","Stefan"]
+      },
+      {
+        "id":"test-2",
+        "name":"test 2",
+        "description":"Pacific optimization",
+        "brands":["Cardio","Oncology"],
+        "market":"US & APAC",
+        "forecastVersion":{"type":"Demand","month":"October","year":2025},
+        "selectedPeriod":"Oct 2025 – Dec 2025",
+        "selectedTime":"Week 40 – Week 52",
+        "materialType":"API",
+        "users":["Naina (Owner)","Alex"]
+      },
+      {
+        "id":"demo-1",
+        "name":"demo 1",
+        "description":"EMEA regional lanes",
+        "brands":["Immunology"],
+        "market":"EMEA",
+        "forecastVersion":{"type":"Supply","month":"September","year":2025},
+        "selectedPeriod":"Sep 2025 – Nov 2025",
+        "selectedTime":"Week 36 – Week 48",
+        "materialType":"Finished Goods",
+        "users":["Priya (Owner)","Daniel"]
+      }
+    ]
+  }
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preload" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" as="style" onload="this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></noscript>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .tabs{display:flex;gap:8px;margin:8px 0 12px 0}
+    .tab-btn{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#fff;cursor:pointer}
+    .tab-btn.active{background:#006A9E;color:#fff;border-color:#006A9E}
+    .panel{display:none}
+    .panel.active{display:block}
+    .metric-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:12px 0 16px}
+    .metric-card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:12px;padding:10px}
+    .metric-card h4{margin:0 0 6px 0;font-size:16px}
+    .metric-card p{margin:2px 0}
+    .metric-card.tone-blue{background:rgba(0,106,158,.06);border-color:rgba(0,106,158,.12)}
+    .metric-card.tone-orange{background:rgba(232,88,15,.06);border-color:rgba(232,88,15,.12)}
+    .metric-card.tone-yellow{background:rgba(247,181,22,.08);border-color:rgba(247,181,22,.15)}
+    #map-wrap,#prod-map-wrap{position:relative}
+    #map,#prod-map{height:460px;border:1px solid var(--border);border-radius:12px;opacity:0;transition:opacity .2s ease-out}
+    #map.solid,#prod-map.solid{opacity:1}
+    .skeleton{height:460px;border-radius:12px;background:linear-gradient(90deg,#f6f7f8 25%,#e9eef3 37%,#f6f7f8 63%);background-size:400% 100%;animation:shimmer 1.0s infinite}
+    @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    .legend{margin:6px 0 0 0;color:#475569}
+    .legend .key{display:inline-flex;align-items:center;gap:6px;margin-right:14px;white-space:nowrap}
+    .legend .swatch{display:inline-block;width:18px;height:3px;background:#333}
+    #lane-table tbody tr.active{outline:2px solid #006A9E}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="scenario.html">← Back to Details</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Scenario Analysis</h1>
+      <p class="muted" id="subhead">Choose a tab to view scoring, lanes, or products.</p>
+    </section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="score">Scenario Scoring</button>
+      <button class="tab-btn" data-tab="lane">Overview by Lane</button>
+      <button class="tab-btn" data-tab="prod">Overview by Product</button>
+    </div>
+
+    <!-- Scoring blank -->
+    <section id="panel-score" class="panel active">
+<section class="card">
+    <div class="scenario-score-scope">
+      <h2>Scenario Scoring</h2>
+      <!-- Auto-generated insight summary will be injected here based on the values in the SVG below -->
+      <p class="score-summary"></p>
+
+      <style>
+        /* === SCOPED TO scenario-score-scope ONLY === */
+        .scenario-score-scope .score-summary {
+          margin: 8px 0 16px;
+          line-height: 1.45;
+        }
+        .scenario-score-scope .score-flow { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-bottom: 8px; }
+        .scenario-score-scope .score-flow svg { width: 1280px; height: 760px; }
+        .scenario-score-scope .box-total { fill: #F7B516; stroke: #333; }
+        .scenario-score-scope .box-dim   { fill: #E8580F; stroke: #333; }
+        .scenario-score-scope .box-kpi   { fill: #006A9E; stroke: #333; }
+        .scenario-score-scope .label { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; font-size: 12px; fill: #fff; }
+        .scenario-score-scope .label-dark { fill: #111; }
+        .scenario-score-scope .value { font-weight: 700; font-size: 16px; }
+        .scenario-score-scope .arrow { stroke: #006A9E; stroke-width: 1.8; fill: none; }
+        .scenario-score-scope .arrow-head { fill: #006A9E; }
+        .scenario-score-scope .box { rx: 6; ry: 6; }
+      </style>
+
+      <div class="score-flow">
+        <svg id="scenario-score-flow" viewBox="0 0 1280 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scenario Scoring horizontal flowchart">
+          <defs>
+            <marker id="arrowHead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" class="arrow-head" />
+            </marker>
+          </defs>
+
+          <!-- Total Score (yellow) -->
+          <rect x="40" y="220" width="200" height="70" class="box box-total" />
+          <text x="140" y="245" text-anchor="middle" class="label label-dark">Total Score</text>
+          <text x="140" y="265" text-anchor="middle" class="label label-dark value" data-key="total">4.0/5</text>
+
+          <!-- Dimensions (orange) -->
+          <rect x="320" y="60" width="210" height="60" class="box box-dim" />
+          <text x="425" y="85" text-anchor="middle" class="label">Risk Score</text>
+          <text x="425" y="103" text-anchor="middle" class="label value" data-key="risk">3.4/5</text>
+
+          <rect x="320" y="160" width="210" height="60" class="box box-dim" />
+          <text x="425" y="185" text-anchor="middle" class="label">Lead Time Score</text>
+          <text x="425" y="203" text-anchor="middle" class="label value" data-key="lead">3.7/5</text>
+
+          <rect x="320" y="260" width="210" height="60" class="box box-dim" />
+          <text x="425" y="285" text-anchor="middle" class="label">CO₂ Score</text>
+          <text x="425" y="303" text-anchor="middle" class="label value" data-key="co2">2.9/5</text>
+
+          <rect x="320" y="360" width="210" height="60" class="box box-dim" />
+          <text x="425" y="385" text-anchor="middle" class="label">Cost Score</text>
+          <text x="425" y="403" text-anchor="middle" class="label value" data-key="cost">4.2/5</text>
+
+          <rect x="320" y="460" width="210" height="60" class="box box-dim" />
+          <text x="425" y="485" text-anchor="middle" class="label">Business Complexity</text>
+          <text x="425" y="503" text-anchor="middle" class="label value" data-key="biz">3.1/5</text>
+
+          <!-- Arrows from Total to each dimension -->
+          <line x1="240" y1="255" x2="320" y2="90" class="arrow" marker-end="url(#arrowHead)" />
+          <line x1="240" y1="255" x2="320" y2="190" class="arrow" marker-end="url(#arrowHead)" />
+          <line x1="240" y1="255" x2="320" y2="290" class="arrow" marker-end="url(#arrowHead)" />
+          <line x1="240" y1="255" x2="320" y2="390" class="arrow" marker-end="url(#arrowHead)" />
+          <line x1="240" y1="255" x2="320" y2="490" class="arrow" marker-end="url(#arrowHead)" />
+
+          <!-- Risk leaves (blue) -->
+          <rect x="720" y="35" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="58" text-anchor="middle" class="label">Natural Disaster Risk</text>
+          <text x="840" y="74" text-anchor="middle" class="label value" data-key="natdis">Index 0.18</text>
+          <line x1="530" y1="90" x2="720" y2="61" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="720" y="95" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="118" text-anchor="middle" class="label">Stock Redundancy (%)</text>
+          <text x="840" y="134" text-anchor="middle" class="label value" data-key="stockred">22%</text>
+          <line x1="530" y1="90" x2="720" y2="121" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="720" y="155" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="178" text-anchor="middle" class="label">Alternative Routings Risk (%)</text>
+          <text x="840" y="194" text-anchor="middle" class="label value" data-key="altRoute">35%</text>
+          <line x1="530" y1="90" x2="720" y2="181" class="arrow" marker-end="url(#arrowHead)" />
+
+          <!-- Lead time leaf -->
+          <rect x="720" y="205" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="228" text-anchor="middle" class="label">Average Lead Time</text>
+          <text x="840" y="244" text-anchor="middle" class="label value" data-key="avgLT">12.4 days</text>
+          <line x1="530" y1="190" x2="720" y2="231" class="arrow" marker-end="url(#arrowHead)" />
+
+          <!-- CO2 leaves -->
+          <rect x="720" y="265" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="288" text-anchor="middle" class="label">Transport CO₂ (kg/CO₂ unit)</text>
+          <text x="840" y="304" text-anchor="middle" class="label value" data-key="tco2">1.9</text>
+          <line x1="530" y1="290" x2="720" y2="291" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="720" y="325" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="348" text-anchor="middle" class="label">Warehouse CO₂</text>
+          <text x="840" y="364" text-anchor="middle" class="label value" data-key="wco2">0.6 kg/CO₂ unit</text>
+          <line x1="530" y1="290" x2="720" y2="351" class="arrow" marker-end="url(#arrowHead)" />
+
+          <!-- Cost leaves -->
+          <rect x="720" y="385" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="408" text-anchor="middle" class="label">Warehouse Cost</text>
+          <text x="840" y="424" text-anchor="middle" class="label value" data-key="wcost">€0.42 / unit</text>
+          <line x1="530" y1="390" x2="720" y2="411" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="720" y="445" width="240" height="52" class="box box-kpi" />
+          <text x="840" y="468" text-anchor="middle" class="label">Transport Cost (Euro/unit)</text>
+          <text x="840" y="484" text-anchor="middle" class="label value" data-key="tcost">€1.25 / unit</text>
+          <line x1="530" y1="390" x2="720" y2="471" class="arrow" marker-end="url(#arrowHead)" />
+
+          <!-- Business Complexity (stacked) -->
+          <rect x="980" y="430" width="260" height="46" class="box box-kpi" />
+          <text x="1110" y="455" text-anchor="middle" class="label">Lane Consolidation (%)</text>
+          <text x="1110" y="469" text-anchor="middle" class="label value" data-key="laneCons">58%</text>
+          <line x1="530" y1="490" x2="980" y2="453" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="980" y="480" width="260" height="46" class="box box-kpi" />
+          <text x="1110" y="505" text-anchor="middle" class="label">Controlled Substances (%)</text>
+          <text x="1110" y="519" text-anchor="middle" class="label value" data-key="ctrlSubs">4%</text>
+          <line x1="530" y1="490" x2="980" y2="503" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="980" y="530" width="260" height="46" class="box box-kpi" />
+          <text x="1110" y="555" text-anchor="middle" class="label">Sanctioned Countries (%)</text>
+          <text x="1110" y="569" text-anchor="middle" class="label value" data-key="sanct">2%</text>
+          <line x1="530" y1="490" x2="980" y2="553" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="980" y="580" width="260" height="46" class="box box-kpi" />
+          <text x="1110" y="605" text-anchor="middle" class="label">EU (%)</text>
+          <text x="1110" y="619" text-anchor="middle" class="label value" data-key="eu">76%</text>
+          <line x1="530" y1="490" x2="980" y2="603" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="980" y="630" width="260" height="46" class="box box-kpi" />
+          <text x="1110" y="655" text-anchor="middle" class="label">CTC Manager (%)</text>
+          <text x="1110" y="669" text-anchor="middle" class="label value" data-key="ctc">40%</text>
+          <line x1="530" y1="490" x2="980" y2="653" class="arrow" marker-end="url(#arrowHead)" />
+
+          <rect x="980" y="680" width="260" height="46" class="box box-kpi" />
+          <text x="1110" y="705" text-anchor="middle" class="label">New Location : Yes/No</text>
+          <text x="1110" y="719" text-anchor="middle" class="label value" data-key="newLoc">Yes</text>
+          <line x1="530" y1="490" x2="980" y2="703" class="arrow" marker-end="url(#arrowHead)" />
+        </svg>
+      </div>
+
+      <script>
+        // === Scoped auto-summary: reads only from within .scenario-score-scope ===
+        (function() { 
+          var scope = document.currentScript.closest('.scenario-score-scope');
+          if (!scope) return;
+          function get(key){ 
+            var el = scope.querySelector('[data-key="'+key+'"]'); 
+            return el ? (el.textContent || '').trim() : '';
+          }
+          function numFrom5(txt){ 
+            var m = txt.match(/([0-9]+(?:\.[0-9]+)?)\s*\/\s*5/); 
+            return m ? parseFloat(m[1]) : NaN; 
+          }
+          var scores = {
+            total: numFrom5(get('total')),
+            risk:  numFrom5(get('risk')),
+            lead:  numFrom5(get('lead')),
+            co2:   numFrom5(get('co2')),
+            cost:  numFrom5(get('cost')),
+            biz:   numFrom5(get('biz'))
+          };
+          var kpis = {
+            natdis: get('natdis'), stockred: get('stockred'), altRoute: get('altRoute'),
+            avgLT: get('avgLT'), tco2: get('tco2'), wco2: get('wco2'),
+            wcost: get('wcost'), tcost: get('tcost'), laneCons: get('laneCons'),
+            ctrlSubs: get('ctrlSubs'), sanct: get('sanct'), eu: get('eu'), ctc: get('ctc'), newLoc: get('newLoc')
+          };
+          // Determine strongest/weakest dimension
+          var dims = [
+            ['Cost', scores.cost], ['Lead Time', scores.lead],
+            ['Risk', scores.risk], ['CO₂', scores.co2], ['Business Complexity', scores.biz]
+          ].filter(function(d){ return !isNaN(d[1]); });
+          dims.sort(function(a,b){ return b[1]-a[1]; });
+          var strongest = dims[0], weakest = dims[dims.length-1];
+          function strong(txt){ return '<strong>'+txt+'</strong>'; }
+          var parts = [];
+          parts.push('Simulation insights: overall '+strong('Total Score '+scores.total.toFixed(1)+'/5')+'. ');
+          if (strongest) parts.push('Best performing pillar is '+strong(strongest[0]+' ('+strongest[1].toFixed(1)+'/5)')+'. ');
+          if (weakest) parts.push('Primary opportunity is '+strong(weakest[0]+' ('+weakest[1].toFixed(1)+'/5)')+'. ');
+          // Risk detail
+          parts.push('Risk is shaped by Alternative Routing Risk '+strong(kpis.altRoute)+', Stock Redundancy '+strong(kpis.stockred)+', and low Natural Disaster exposure '+strong(kpis.natdis)+'. ');
+          // Lead time
+          parts.push('Service stability is reflected in Average Lead Time of '+strong(kpis.avgLT)+'. ');
+          // CO2
+          parts.push('CO₂ footprint is driven mainly by transport '+strong(kpis.tco2)+' vs warehouse '+strong(kpis.wco2)+'. ');
+          // Cost
+          parts.push('Unit economics remain favorable: transport '+strong(kpis.tcost)+', warehouse '+strong(kpis.wcost)+'. ');
+          // Complexity
+          parts.push('Operational complexity: Lane Consolidation '+strong(kpis.laneCons)+', EU share '+strong(kpis.eu)+', CTC Manager coverage '+strong(kpis.ctc)+', with Controlled Substances '+strong(kpis.ctrlSubs)+', Sanctioned Countries '+strong(kpis.sanct)+', New Location '+strong(kpis.newLoc)+'. ');
+          parts.push('Recommended focus: reduce CO₂ intensity (routing & mode), mitigate alternative-route exposure, and streamline governance to lower complexity.');
+          scope.querySelector('.score-summary').innerHTML = parts.join('');
+        })();
+      </script>
+    </div>
+  </section>
+</section>
+
+    <!-- Lane panel -->
+    <section id="panel-lane" class="panel">
+      <section class="card">
+        <div class="field-row">
+          <label for="scenario-select">Scenario</label>
+          <select id="scenario-select" class="dropdown"></select>
+          <label for="route-select" style="margin-left:12px">Route</label>
+          <select id="route-select" class="dropdown" disabled></select>
+          <div class="right-actions"><a class="btn small ghost" href="configure.html">Open Configure &amp; Reroute</a></div>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-card tone-blue">
+            <h4>Share by Mode</h4>
+            <p>Air: <b id="m-air">—</b></p>
+            <p>Sea: <b id="m-sea">—</b></p>
+            <p>Road: <b id="m-road">—</b></p>
+          </div>
+          <div class="metric-card tone-yellow">
+            <h4>Estimated CO₂</h4>
+            <p>Air: <b id="c-air">—</b></p>
+            <p>Sea: <b id="c-sea">—</b></p>
+            <p>Road: <b id="c-road">—</b></p>
+            <p><b>Total: <span id="c-total">—</span></b></p>
+          </div>
+          <div class="metric-card tone-orange">
+            <h4>Transport Cost</h4>
+            <p>Air: <b id="t-air">—</b></p>
+            <p>Sea: <b id="t-sea">—</b></p>
+            <p>Road: <b id="t-road">—</b></p>
+            <p><b>Total: <span id="t-total">—</span></b></p>
+          </div>
+          <div class="metric-card tone-blue">
+            <h4>Lead Time</h4>
+            <p>Air: <b id="l-air">—</b></p>
+            <p>Sea: <b id="l-sea">—</b></p>
+            <p>Road: <b id="l-road">—</b></p>
+            <p><b>Avg: <span id="l-avg">—</span></b></p>
+          </div>
+          <div class="metric-card tone-yellow">
+            <h4>Operational Scope</h4>
+            <p>SKUs: <b id="o-skus">—</b></p>
+            <p>Lanes: <b id="o-lanes">—</b></p>
+            <p>Shipments: <b id="o-ships">—</b></p>
+          </div>
+        </div>
+
+        <div id="map-wrap">
+          <div id="map-skeleton" class="skeleton" aria-hidden="true"></div>
+          <div id="map"></div>
+        </div>
+        <div id="legend" class="legend"></div>
+
+        <section class="table-wrap">
+          <table id="lane-table">
+            <thead>
+              <tr>
+                <th>Origin node</th><th>Origin country</th>
+                <th>Destination node</th><th>Destination country</th>
+                <th>Lane type</th><th>No of shipments</th><th>Total weight (kg)</th>
+                <th>%Road</th><th>%Sea</th><th>%Air</th>
+                <th>tCO₂</th><th>Transport Cost</th>
+                <th>Certainty</th><th>Consolidation</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+      </section>
+    </section>
+
+    <!-- Product panel (no extra dropdowns; map mirrors Lane; cards in Network Simulation Tool tones) -->
+    <section id="panel-prod" class="panel">
+      <section class="card">
+        <div class="field-row">
+          <div class="right-actions" style="margin-left:auto">
+            <button id="prod-csv" class="btn small">Download CSV</button>
+          </div>
+        </div>
+
+        <div id="prod-cards-wrap">
+          <div style="display:flex;align-items:center;gap:8px;margin:8px 0">
+            <button id="cards-prev" class="btn small" aria-label="Previous KPI page">◀</button>
+            <div id="cards-page-indicator" class="muted" style="min-width:90px;text-align:center">Page 1/2</div>
+            <button id="cards-next" class="btn small" aria-label="Next KPI page">▶</button>
+          </div>
+          <div id="prod-cards" class="metric-row"></div>
+        </div>
+
+        <div id="prod-map-wrap" style="margin-top:8px">
+          <div id="prod-map-skeleton" class="skeleton" aria-hidden="true"></div>
+          <div id="prod-map"></div>
+        </div>
+        <div id="prod-legend" class="legend"></div>
+
+        <section class="table-wrap">
+          <table id="prod-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="prod-check-all"/></th>
+                <th>Material</th><th>Operating Unit</th><th>Brand</th><th>Market</th><th>Temp</th><th>Controlled</th><th>Forecast</th><th>Packaging Site</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+  const qs = s => document.querySelector(s);
+  const qsa = s => Array.from(document.querySelectorAll(s));
+
+  // Tabs
+  const btns = qsa('.tab-btn');
+  const panels = {score: qs('#panel-score'), lane: qs('#panel-lane'), prod: qs('#panel-prod')};
+  function activateTab(name){
+    btns.forEach(b => b.classList.toggle('active', b.dataset.tab===name));
+    Object.keys(panels).forEach(k => panels[k].classList.toggle('active', k===name));
+    if(name==='lane'){ lazyInitLane(); }
+    if(name==='prod'){ lazyInitProd(); }
+  }
+  btns.forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+  activateTab('score'); // default
+
+  // ---- Lane (lazy) ----
+  let laneBooted = false;
+  function lazyInitLane(){
+    if(laneBooted) return; laneBooted = true;
+    async function loadCSV(){ const r = await fetch('lanes.csv', {cache:'no-store'}); return await r.text(); }
+    function parseCsv(text){
+      const out=[]; let row=[], field='', q=false;
+      for(let i=0;i<text.length;i++){ const c=text[i], n=text[i+1];
+        if(q){ if(c=='"'&&n=='"'){field+='"';i++;} else if(c=='"'){q=false;} else field+=c; continue; }
+        if(c=='"'){q=true; continue;} if(c==','){row.push(field);field='';continue;}
+        if(c=='\n'){row.push(field);out.push(row);row=[];field='';continue;} field+=c; }
+      if(field.length||row.length){row.push(field);out.push(row);} const headers=out.shift().map(h=>h.trim());
+      return out.filter(r=>r.length&&r.some(x=>x!=='')).map(r=>{const o={}; for(let i=0;i<headers.length;i++)o[headers[i]]=r[i]??''; return o;});
+    }
+    const ROUTE_COLORS = ['#006A9E','#E8580F','#F7B516','#4BA6CF','#F08C51'];
+    const NUM = v => { const n=Number(String(v??'').replace(/[^0-9.\-]/g,'')); return isNaN(n)?0:n; };
+    const pct = (v,t)=> (t?Math.round((v/t)*100):0)+'%';
+    const money = n=>{ n=Number(n); if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B'; if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M'; if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K'; return '$'+n.toLocaleString(); };
+    const NODE_COORDS={'Basel-DC':[47.5596,7.5886],'New Jersey-DC':[40.7357,-74.1724],'Dublin-Plant':[53.3498,-6.2603],'São Paulo-DC':[-23.5505,-46.6333],'Singapore-Hub':[1.3521,103.8198],'Tokyo-DC':[35.6762,139.6503],'New York-Plant':[40.7128,-74.0060],'Hamburg-DC':[53.5511,9.9937],'Shanghai-DC':[31.2304,121.4737],'Los Angeles-DC':[34.0522,-118.2437]};
+    let map, routeLayer, routePolys={}, routeBounds={}, currentRouteKey=null;
+    function ensureMap(){
+      if(map) return map;
+      const sk=qs('#map-skeleton'); map = L.map('map', {preferCanvas:true}).setView([20,20],2);
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:6,attribution:'&copy; OpenStreetMap'}).addTo(map);
+      tiles.once('load', ()=>{ sk.style.display='none'; qs('#map').classList.add('solid'); map.invalidateSize(); });
+      routeLayer=L.layerGroup().addTo(map); return map;
+    }
+    function highlightRoute(key, fit){
+      currentRouteKey=key; Object.entries(routePolys).forEach(([k,p])=>p.setStyle({weight:k===key?7:4}));
+      if(fit && routeBounds[key]) map.fitBounds(routeBounds[key], {padding:[28,28]});
+      const sel=qs('#route-select'); if(sel && sel.value!==key) sel.value=key;
+    }
+    function updateRoutes(routes){
+      ensureMap(); routeLayer.clearLayers(); routePolys={}; routeBounds={};
+      const latlngs=[];
+      routes.forEach(rt=>{
+        const pts=rt.points.map(p=>L.latLng(p[0],p[1]));
+        const poly=L.polyline(pts,{color:rt.color,weight:4,opacity:.9}).addTo(routeLayer);
+        poly.bindTooltip(rt.name,{sticky:true}); poly.on('mouseover',()=>poly.setStyle({weight:7}));
+        poly.on('mouseout',()=>poly.setStyle({weight:(currentRouteKey===rt.key?7:4)})); poly.on('click',()=>highlightRoute(rt.key,true));
+        routePolys[rt.key]=poly; routeBounds[rt.key]=L.latLngBounds(pts); latlngs.push(...pts);
+      });
+      if(latlngs.length) map.fitBounds(L.latLngBounds(latlngs),{padding:[20,20]});
+      qs('#legend').innerHTML = routes.map(rt=>`<span class="key"><span class="swatch" style="background:${rt.color}"></span>${rt.name}</span>`).join('');
+      const sel=qs('#route-select'); sel.innerHTML=routes.map(r=>`<option value="${r.key}">${r.name}</option>`).join(''); sel.disabled=routes.length===0; sel.onchange=()=>highlightRoute(sel.value,true);
+      currentRouteKey = routes[0] ? routes[0].key : null;
+      if(currentRouteKey){ sel.value=currentRouteKey; highlightRoute(currentRouteKey,false); }
+    }
+    function renderTable(rows){
+      const tbody=qs('#lane-table tbody'); const frag=document.createDocumentFragment();
+      rows.forEach(r=>{ const tr=document.createElement('tr'); const key=`${r['Origin node']} -> ${r['Destination node']}`;
+        tr.setAttribute('data-key',key); tr.innerHTML=`
+          <td>${r['Origin node']}</td><td>${r['Origin country']}</td>
+          <td>${r['Destination node']}</td><td>${r['Destination country']}</td>
+          <td>${r['Lane type']}</td><td>${r['No of shipments']}</td><td>${r['Total weight (kg)']}</td>
+          <td>${r['%Road']}</td><td>${r['%Sea']}</td><td>${r['%Air']}</td>
+          <td>${r['tCO2 Total']}</td><td>${r['Cost Total']}</td>
+          <td>${r['Certainty']}</td><td>${r['Consolidation']}</td>`;
+        tr.addEventListener('click',()=>highlightRoute(key,true)); frag.appendChild(tr);
+      });
+      tbody.innerHTML=''; tbody.appendChild(frag);
+    }
+    function computeKpis(rows){
+      const air=rows.reduce((a,r)=>a+NUM(r['%Air']),0), sea=rows.reduce((a,r)=>a+NUM(r['%Sea']),0), road=rows.reduce((a,r)=>a+NUM(r['%Road']),0);
+      const totPct=air+sea+road || 1; qs('#m-air').textContent=(Math.round((air/totPct)*100)||0)+'%'; qs('#m-sea').textContent=(Math.round((sea/totPct)*100)||0)+'%'; qs('#m-road').textContent=(Math.round((road/totPct)*100)||0)+'%';
+      const tAir=rows.reduce((a,r)=>a+NUM(r['Air tCO2']),0), tSea=rows.reduce((a,r)=>a+NUM(r['Sea tCO2']),0), tRoad=rows.reduce((a,r)=>a+NUM(r['Road tCO2']),0);
+      const tTot=rows.reduce((a,r)=>a+NUM(r['tCO2 Total']),0) || (tAir+tSea+tRoad); qs('#c-air').textContent=tAir+' t'; qs('#c-sea').textContent=tSea+' t'; qs('#c-road').textContent=tRoad+' t'; qs('#c-total').textContent=tTot+' t';
+      const cAir=rows.reduce((a,r)=>a+NUM(r['Cost Air']),0), cSea=rows.reduce((a,r)=>a+NUM(r['Cost Sea']),0), cRoad=rows.reduce((a,r)=>a+NUM(r['Cost Road']),0);
+      const cTot=rows.reduce((a,r)=>a+NUM(r['Cost Total']),0) || (cAir+cSea+cRoad); const moneyf=n=>{n=Number(n); if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B'; if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M'; if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K'; return '$'+n.toLocaleString();};
+      qs('#t-air').textContent=moneyf(cAir); qs('#t-sea').textContent=moneyf(cSea); qs('#t-road').textContent=moneyf(cRoad); qs('#t-total').textContent=moneyf(cTot);
+      const ltAir=rows.reduce((a,r)=>a+NUM(r['Lead Air (days)']),0), ltSea=rows.reduce((a,r)=>a+NUM(r['Lead Sea (days)']),0), ltRoad=rows.reduce((a,r)=>a+NUM(r['Lead Road (days)']),0);
+      const ltAvg=rows.reduce((a,r)=>a+NUM(r['Lead Avg (days)']),0) || Math.round((ltAir+ltSea+ltRoad)/Math.max(1,rows.length)); qs('#l-air').textContent=ltAir+' days'; qs('#l-sea').textContent=ltSea+' days'; qs('#l-road').textContent=ltRoad+' days'; qs('#l-avg').textContent=ltAvg+' days';
+      const skus=rows.reduce((a,r)=>a+NUM(r['SKUs']),0) || rows.length*60; const lanes=new Set(rows.map(r=>`${r['Origin node']} -> ${r['Destination node']}`)).size; const ships=rows.reduce((a,r)=>a+NUM(r['No of shipments']),0);
+      qs('#o-skus').textContent=skus.toLocaleString(); qs('#o-lanes').textContent=lanes.toLocaleString(); qs('#o-ships').textContent=ships.toLocaleString();
+    }
+    function rowsToRoutes(rows){
+      const groups={}; rows.forEach(r=>{ const from=NODE_COORDS[r['Origin node']], to=NODE_COORDS[r['Destination node']]; if(!from||!to) return; const key=`${r['Origin node']} -> ${r['Destination node']}`; if(!groups[key]) groups[key]={key,name:key,color:ROUTE_COLORS[Object.keys(groups).length%ROUTE_COLORS.length],points:[]}; groups[key].points=[[from[0],from[1]],[to[0],to[1]]]; });
+      return Object.values(groups);
+    }
+    function populateScenarioSelector(all){
+      const sel=qs('#scenario-select'); const scenarios=Array.from(new Set(all.map(r=>String(r['Scenario']).trim()).filter(Boolean)));
+      sel.innerHTML=scenarios.map(s=>`<option value="${s}">${s}</option>`).join(''); sel.value=scenarios[0]||''; sel.addEventListener('change',()=>applyScenario(all, sel.value));
+    }
+    function applyScenario(all, scen){
+      const rows=all.filter(r=>String(r['Scenario']).trim()===String(scen));
+      requestAnimationFrame(()=>{ renderTable(rows); computeKpis(rows); updateRoutes(rowsToRoutes(rows)); });
+    }
+    (async function(){ const csv=await loadCSV(); const all=parseCsv(csv); populateScenarioSelector(all); applyScenario(all, qs('#scenario-select').value); })();
+  }
+
+  // ---- Product (lazy; no dropdowns) ----
+  let prodBooted = false;
+  function lazyInitProd(){
+    if(prodBooted) return; prodBooted = true;
+    async function loadCSV(path){ const r = await fetch(path, {cache:'no-store'}); return await r.text(); }
+    function parseCsv(text){
+      const out=[]; let row=[], field='', q=false;
+      for(let i=0;i<text.length;i++){ const c=text[i], n=text[i+1];
+        if(q){ if(c=='"'&&n=='"'){field+='"';i++;} else if(c=='"'){q=false;} else field+=c; continue; }
+        if(c=='"'){q=true; continue;} if(c==','){row.push(field);field='';continue;}
+        if(c=='\n'){row.push(field);out.push(row);row=[];field='';continue;} field+=c; }
+      if(field.length||row.length){row.push(field);out.push(row);} const headers=out.shift().map(h=>h.trim());
+      return out.filter(r=>r.length&&r.some(x=>x!=='')).map(r=>{const o={}; for(let i=0;i<headers.length;i++)o[headers[i]]=r[i]??''; return o;});
+    }
+    const NUM = v => { const n=Number(String(v??'').replace(/[^0-9.\-]/g,'')); return isNaN(n)?0:n; };
+    const money = n=>{ n=Number(n); if(n>=1e9)return '$'+(n/1e9).toFixed(2)+'B'; if(n>=1e6)return '$'+(n/1e6).toFixed(2)+'M'; if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K'; return '$'+n.toLocaleString(); };
+    const avg = (arr) => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0) / arr.length) : 0;
+    const uniq = (arr) => Array.from(new Set(arr));
+    const NODE_COORDS={'Basel-DC':[47.5596,7.5886],'New Jersey-DC':[40.7357,-74.1724],'Dublin-Plant':[53.3498,-6.2603],'São Paulo-DC':[-23.5505,-46.6333],'Singapore-Hub':[1.3521,103.8198],'Tokyo-DC':[35.6762,139.6503],'New York-Plant':[40.7128,-74.0060],'Hamburg-DC':[53.5511,9.9937],'Shanghai-DC':[31.2304,121.4737],'Los Angeles-DC':[34.0522,-118.2437]};
+    const ROUTE_COLORS = ['#006A9E','#E8580F','#F7B516','#4BA6CF','#F08C51'];
+
+    let pmap, player;
+    function ensurePMap(){
+      if(pmap) return pmap;
+      const sk = document.getElementById('prod-map-skeleton');
+      pmap = L.map('prod-map', {preferCanvas:true}).setView([20,20],2);
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:6,attribution:'&copy; OpenStreetMap'}).addTo(pmap);
+      tiles.once('load', ()=>{ sk.style.display='none'; document.getElementById('prod-map').classList.add('solid'); pmap.invalidateSize(); });
+      player = L.layerGroup().addTo(pmap);
+      return pmap;
+    }
+    function drawRoutesFromLanes(laneRows){
+      ensurePMap(); player.clearLayers(); const all=[]; const groups={};
+      laneRows.forEach(r=>{
+        const o = NODE_COORDS[r['Origin node']], d = NODE_COORDS[r['Destination node']];
+        if(!o||!d) return;
+        const key = r['Origin node']+' -> '+r['Destination node'];
+        if(!groups[key]) groups[key] = {key, name:key, points:[[o[0],o[1]],[d[0],d[1]]]};
+      });
+      const routes = Object.values(groups).map((r, idx)=>({...r, color: ROUTE_COLORS[idx % ROUTE_COLORS.length]}));
+      routes.forEach(rt=>{
+        const pts = rt.points.map(p=>L.latLng(p[0],p[1])); all.push(...pts);
+        const poly=L.polyline(pts,{color:rt.color,weight:4,opacity:.9}).addTo(player);
+        poly.bindTooltip(rt.name,{sticky:true});
+      });
+      if(all.length) pmap.fitBounds(L.latLngBounds(all), {padding:[20,20]});
+      document.getElementById('prod-legend').innerHTML = routes.map(rt => `<span class="key"><span class="swatch" style="background:${rt.color}"></span>${rt.name}</span>`).join('');
+    }
+
+    // KPI cards with Network Simulation Tool tones
+    const prodCardsEl = document.getElementById('prod-cards');
+    const pageEl = document.getElementById('cards-page-indicator');
+    let cardsPage = 0; const CARDS_PER_PAGE = 4;
+    const cardDefs = [
+      {key:'scope', title:'Scope', tone:'tone-blue', rows:[['No. of SKUs','skus'],['Total Brands','brands'],['Quantities','qty']]},
+      {key:'foot', title:'Network Footprint', tone:'tone-yellow', rows:[['No of Nodes','nodes'],['Number of Lanes','lanes']]},
+      {key:'cost', title:'Total Cost', tone:'tone-orange', rows:[['RDC+LOC Costs','cost_rdc'],['Transport Cost','cost_tr'],['Total Cost','cost_total']]},
+      {key:'co2', title:'Total CO₂', tone:'tone-yellow', rows:[['RDC+LOC CO₂','co2_rdc'],['Transport CO₂','co2_tr'],['Total CO₂','co2_total']]},
+      {key:'lead', title:'LeadTime', tone:'tone-blue', rows:[['Avg. Warehouse','lt_wh'],['Avg. Transport','lt_tr'],['Avg. Total lead','lt_total']]},
+      {key:'svc', title:'Service Level', tone:'tone-orange', rows:[['Distance','svc_dist'],['Stock','svc_stock']]},
+      {key:'res', title:'Supply Resilience', tone:'tone-blue', rows:[['Stock Redundancy','res_stock'],['Alternative Trading','res_alt']]},
+      {key:'biz', title:'Business Complexity', tone:'tone-yellow', rows:[['Controlled Drugs','biz_ctrl'],['Lane Consolidation','biz_lane'],['Sanctioned Controlled','biz_san']]}
+    ];
+    let cardData = {};
+    function renderCards(){
+      const totalPages = Math.ceil(cardDefs.length / CARDS_PER_PAGE) || 1;
+      cardsPage = Math.max(0, Math.min(cardsPage, totalPages-1));
+      const defs = cardDefs.slice(cardsPage*CARDS_PER_PAGE, cardsPage*CARDS_PER_PAGE + CARDS_PER_PAGE);
+      prodCardsEl.innerHTML = defs.map(def => {
+        const rows = def.rows.map(([label, key]) => `<p>${label}: <b>${cardData[key] ?? '—'}</b></p>`).join('');
+        return `<div class="metric-card ${def.tone}"><h4>${def.title}</h4>${rows}</div>`;
+      }).join('');
+      pageEl.textContent = `Page ${cardsPage+1}/${totalPages}`;
+    }
+    document.getElementById('cards-prev').addEventListener('click', () => { cardsPage--; renderCards(); });
+    document.getElementById('cards-next').addEventListener('click', () => { cardsPage++; renderCards(); });
+
+    // Product table + selection
+    const tbody = document.querySelector('#prod-table tbody');
+    const checkAll = document.getElementById('prod-check-all');
+    let allProd = []; let curProd = [];
+    function renderTable(rows){
+      tbody.innerHTML = rows.map((r, idx) => {
+        return `<tr>
+          <td><input type="checkbox" class="row-check" data-id="${idx}" checked></td>
+          <td>${r['Material']}</td><td>${r['Operating Unit']}</td><td>${r['Brand']}</td><td>${r['Market']}</td><td>${r['Temp']}</td><td>${r['Controlled']}</td><td>${r['Forecast']}</td><td>${r['Packaging Site']}</td>
+        </tr>`;
+      }).join('');
+      Array.from(document.querySelectorAll('.row-check')).forEach(ch => ch.addEventListener('change', computeAndDraw));
+      checkAll.checked = true;
+      checkAll.onchange = () => {
+        Array.from(document.querySelectorAll('.row-check')).forEach(c=>c.checked=checkAll.checked);
+        computeAndDraw();
+      };
+    }
+    function computeAndDraw(){
+      const rows = curProd.filter((r,idx)=>{ const el=document.querySelector(`.row-check[data-id="${idx}"]`); return el?el.checked:true; });
+      const materials = [...new Set(rows.map(r=>r['Material']))];
+      const brands = [...new Set(rows.map(r=>r['Brand']))];
+      const qty = rows.reduce((a,r)=>a+NUM(r['Quantity']),0);
+      const nodes = [...new Set(rows.flatMap(r=>[r['Origin node'], r['Destination node']]))];
+      const lanes = [...new Set(rows.map(r=>r['Origin node']+' -> '+r['Destination node']))];
+      const cost_rdc = rows.reduce((a,r)=>a+NUM(r['RDC+LOC Costs']),0);
+      const cost_tr  = rows.reduce((a,r)=>a+NUM(r['Transport Cost']),0);
+      const cost_total = rows.reduce((a,r)=>a+NUM(r['Total Cost']),0) || (cost_rdc + cost_tr);
+      const co2_rdc = rows.reduce((a,r)=>a+NUM(r['RDC+LOC CO2']),0);
+      const co2_tr  = rows.reduce((a,r)=>a+NUM(r['Transport CO2']),0);
+      const co2_total = rows.reduce((a,r)=>a+NUM(r['Total CO2']),0) || (co2_rdc + co2_tr);
+      const lt_wh = Math.round(rows.reduce((a,r)=>a+NUM(r['Avg Warehouse (days)']),0) / Math.max(1,rows.length));
+      const lt_tr = Math.round(rows.reduce((a,r)=>a+NUM(r['Avg Transport (days)']),0) / Math.max(1,rows.length));
+      const lt_total = Math.round(rows.reduce((a,r)=>a+NUM(r['Avg Total (days)']),0) / Math.max(1,rows.length));
+      const svc_dist  = Math.round(rows.reduce((a,r)=>a+NUM(r['Service Distance (km)']),0) / Math.max(1,rows.length));
+      const svc_stock = Math.round(rows.reduce((a,r)=>a+NUM(r['Service Stock (%)']),0)/Math.max(1,rows.length)) + '%';
+      const res_stock = Math.round(rows.reduce((a,r)=>a+NUM(r['Stock Redundancy (%)']),0)/Math.max(1,rows.length)) + '%';
+      const res_alt   = Math.round(rows.reduce((a,r)=>a+NUM(r['Alternative Trading (%)']),0)/Math.max(1,rows.length)) + '%';
+      const biz_ctrl  = rows.reduce((a,r)=>a+NUM(r['Controlled Drugs (#)']),0);
+      const biz_lane  = Math.round(rows.reduce((a,r)=>a+NUM(r['Lane Consolidation (%)']),0)/Math.max(1,rows.length)) + '%';
+      const biz_san   = Math.round(rows.reduce((a,r)=>a+NUM(r['Sanctioned Controlled (%)']),0)/Math.max(1,rows.length)) + '%';
+      cardData = { skus: materials.length, brands: brands.length, qty: qty.toLocaleString(),
+                   nodes: nodes.length, lanes: lanes.length,
+                   cost_rdc: money(cost_rdc), cost_tr: money(cost_tr), cost_total: money(cost_total),
+                   co2_rdc: co2_rdc+' t', co2_tr: co2_tr+' t', co2_total: co2_total+' t',
+                   lt_wh: lt_wh+' days', lt_tr: lt_tr+' days', lt_total: lt_total+' days',
+                   svc_dist: svc_dist+' km', svc_stock, res_stock, res_alt, biz_ctrl, biz_lane, biz_san };
+      renderCards();
+    }
+
+    function getActiveScenario(lanes, prods){
+      const laneSel = document.getElementById('scenario-select');
+      if(laneSel && laneSel.value) return laneSel.value;
+      const s1 = prods.map(r=>String(r['Scenario']).trim()).find(Boolean);
+      if(s1) return s1;
+      const s2 = lanes.map(r=>String(r['Scenario']).trim()).find(Boolean);
+      return s2 || '';
+    }
+
+    function rebuild(lanes, prods){
+      const scen = getActiveScenario(lanes, prods);
+      curProd = prods.filter(r => String(r['Scenario']).trim() === scen);
+      renderTable(curProd); computeAndDraw();
+      const laneRows = lanes.filter(r => String(r['Scenario']).trim() === scen);
+      drawRoutesFromLanes(laneRows);
+    }
+
+    // CSV download
+    function downloadCSV(rows){
+      const headers = ['Material','Operating Unit','Brand','Market','Temp','Controlled','Forecast','Packaging Site'];
+      const out = [headers.join(',')].concat(rows.map(r=>headers.map(h=>`"${String(r[h]||'').replace(/"/g,'""')}"`).join(',')));
+      const blob = new Blob([out.join('\n')], {type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'products-table.csv'; a.click(); URL.revokeObjectURL(a.href);
+    }
+    document.getElementById('prod-csv').addEventListener('click', () => {
+      const rows = curProd.filter((r,idx)=>{ const el=document.querySelector(`.row-check[data-id="${idx}"]`); return el?el.checked:true; });
+      downloadCSV(rows);
+    });
+
+    (async function(){
+      const [laneText, prodText] = await Promise.all([fetch('lanes.csv').then(r=>r.text()), fetch('products.csv').then(r=>r.text())]);
+      const lanes = (function(t){ const out=[]; let row=[], field='', q=false; for(let i=0;i<t.length;i++){ const c=t[i], n=t[i+1]; if(q){ if(c=='"'&&n=='"'){field+='"';i++;} else if(c=='"'){q=false;} else field+=c; continue;} if(c==','){row.push(field);field='';continue;} if(c=='\n'){row.push(field);out.push(row);row=[];field='';continue;} if(c=='"'){q=true; continue;} field+=c; } if(field.length||row.length){row.push(field);out.push(row);} const headers=out.shift().map(h=>h.trim()); return out.filter(r=>r.length&&r.some(x=>x!=='' )).map(r=>{const o={}; for(let i=0;i<headers.length;i++)o[headers[i]]=r[i]??''; return o;}); })(laneText);
+      const prods = (function(t){ const out=[]; let row=[], field='', q=false; for(let i=0;i<t.length;i++){ const c=t[i], n=t[i+1]; if(q){ if(c=='"'&&n=='"'){field+='"';i++;} else if(c=='"'){q=false;} else field+=c; continue;} if(c==','){row.push(field);field='';continue;} if(c=='\n'){row.push(field);out.push(row);row=[];field='';continue;} if(c=='"'){q=true; continue;} field+=c; } if(field.length||row.length){row.push(field);out.push(row);} const headers=out.shift().map(h=>h.trim()); return out.filter(r=>r.length&&r.some(x=>x!=='' )).map(r=>{const o={}; for(let i=0;i<headers.length;i++)o[headers[i]]=r[i]??''; return o;}); })(prodText);
+      rebuild(lanes, prods);
+      const laneSel = document.getElementById('scenario-select'); if(laneSel){ laneSel.addEventListener('change', () => rebuild(lanes, prods)); }
+    })();
+  }
+  </script>
+</body>
+</html>

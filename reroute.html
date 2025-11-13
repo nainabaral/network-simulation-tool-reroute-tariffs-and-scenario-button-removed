@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+
+  <style data-reroute-tariffs>
+    #reroute-table { width: 100%; border-collapse: collapse; }
+    #reroute-table th, #reroute-table td { padding: 8px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
+    #reroute-table thead th { background: #075985; color: #fff; text-align: left; }
+    #reroute-table .info { cursor: help; opacity: 0.8; }
+    .tariff-select { min-width: 200px; }
+  </style>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="exception.html">← Previous</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"><a class="btn small" href="summary.html">Skip to Summary</a></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="flow-steps" aria-label="Scenario steps">
+      <div class="step"><span class="bubble orange">1</span><span class="step-label">Scope</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue">2</span><span class="step-label">Exception Flow</span></div>
+      <div class="connector"></div>
+      <div class="step active"><span class="bubble yellow">3</span><span class="step-label">Flow Re‑routing</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue-300">4</span><span class="step-label">Mode of Transportation</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble orange">5</span><span class="step-label">Summary</span></div>
+    </section>
+
+    <section class="page-head">
+      <h1>Flow Re‑routing</h1>
+    </section>
+
+    <!-- Toolbar without flow dropdown or instructions -->
+    <section class="reroute-toolbar">
+      <select id="op-select" class="dropdown">
+        <option value="add_start">Add site at start</option>
+        <option value="add_end">Add site at end</option>
+        <option value="add_between">Add site in between</option>
+        <option value="remove">Remove site</option>
+        <option value="replace">Replace site</option>
+      </select>
+      <select id="node-select" class="dropdown" title="Node to add/replace"></select>
+      <select id="anchor-select" class="dropdown" title="Existing site to anchor"></select>
+      <button id="create-node" class="btn">Create Node</button>
+      <button id="apply-op" class="btn primary">Apply</button>
+    </section>
+
+    <!-- Table same as Scope; user selects a flow row to edit -->
+    <section class="table-wrap table-mini">
+      <table id="reroute-table" aria-label="Flow re-routing">
+  <thead>
+    <tr>
+      <th style="width:36px"><input type="checkbox" id="th-select-all"></th>
+      <th>Flow</th>
+      <th>Region</th>
+      <th>Sub Region</th>
+      <th>Market</th>
+      <th>Brand</th>
+      <th>Material Type</th>
+      <th>Material</th>
+      <th>Temperature</th>
+      <th>Controlled</th>
+      <th>Tariff (optional)</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+      <div class="nav-actions">
+        <a class="btn ghost" href="exception.html">← Previous</a>
+        <a class="btn primary" href="mode.html">Next: Mode of Transportation →</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="reroute.js"></script>
+
+<script id="reroute-populate">
+(function(){
+  const qs=(s,r=document)=>r.querySelector(s);
+  const qsa=(s,r=document)=>Array.from(r.querySelectorAll(s));
+
+  const rows=[
+    {flow:[101,102,103],tip:'MFCT Germany → WH India → LOC Japan → Site Singapore',region:'EMEA',sub:'EU',market:'Germany',brand:'Aurexa',matType:'API / Drug Substance',material:'API-2250',temp:'Cold (2–8°C)',controlled:'Yes'},
+    {flow:[102,105],tip:'WH US → LOC Canada',region:'NA',sub:'North America',market:'US & Canada',brand:'Novyra',matType:'Finished Goods',material:'FG-9001',temp:'Ambient',controlled:'No'},
+    {flow:[201,221,245],tip:'RDC Germany → LOC Canada → Site Brazil',region:'EMEA/NA/SA',sub:'Mixed',market:'Germany → Canada → Brazil',brand:'Zenthera',matType:'Intermediates',material:'IMD-3390',temp:'Cold (2–8°C)',controlled:'No'},
+    {flow:[301,330,345],tip:'MFCT Australia → WH US → LOC Mexico',region:'APAC/NA',sub:'Mixed',market:'Australia → US → Mexico',brand:'Veriderm',matType:'API / Drug Substance',material:'API-7781',temp:'Ambient',controlled:'Yes'},
+    {flow:[401,415],tip:'WH US → LOC Canada',region:'NA',sub:'North America',market:'US → Canada',brand:'Aurexa',matType:'Finished Goods',material:'NVS-4210',temp:'Cold (2–8°C)',controlled:'Yes'},
+    {flow:[501,505,509],tip:'RDC Germany → LOC Canada → Site Brazil',region:'EMEA/NA/SA',sub:'Mixed',market:'Germany → Canada → Brazil',brand:'Novyra',matType:'Intermediates',material:'PKG-8842',temp:'Ambient',controlled:'No'},
+    {flow:[611,640,660],tip:'MFCT Germany → WH India → LOC Japan → Site Singapore',region:'EMEA/APAC',sub:'EU/SA/EA',market:'Germany → India → Japan',brand:'Zenthera',matType:'Finished Goods',material:'FG-9001',temp:'Cold (2–8°C)',controlled:'No'},
+    {flow:[702,730],tip:'WH US → LOC Canada',region:'NA',sub:'North America',market:'US → Canada',brand:'Veriderm',matType:'API / Drug Substance',material:'API-2250',temp:'Ambient',controlled:'No'}
+  ];
+
+  const tariffs=[
+    {code:'Tariff 1',label:'Tariff 1 — $1,200 / pallet'},
+    {code:'Tariff 2',label:'Tariff 2 — $950 / pallet'},
+    {code:'Tariff 3',label:'Tariff 3 — $1,450 / pallet (cold chain)'},
+    {code:'Tariff 4',label:'Tariff 4 — $800 / pallet (bulk)'}
+  ];
+
+  const tbody = qs('#reroute-table tbody');
+  if(!tbody) return;
+  const arrow = ' \u2192 ';
+
+  tbody.innerHTML = rows.map((r,idx)=>{
+    const flowText = r.flow.join(arrow);
+    const info = `<span class="info" title="${r.tip}" aria-label="${r.tip}" style="margin-left:6px;">&#9432;</span>`;
+    const tariffSel = ['<select class="tariff-select"><option value="">(none)</option>', ...tariffs.map(t=>`<option value="${t.code}">${t.label}</option>`), '</select>'].join('');
+    return `<tr>
+      <td><input type="checkbox" class="row-check" data-row="${idx}"></td>
+      <td><span>${flowText}</span>${info}</td>
+      <td>${r.region}</td>
+      <td>${r.sub}</td>
+      <td>${r.market}</td>
+      <td>${r.brand}</td>
+      <td>${r.matType}</td>
+      <td>${r.material}</td>
+      <td>${r.temp}</td>
+      <td>${r.controlled}</td>
+      <td>${tariffSel}</td>
+    </tr>`;
+  }).join('');
+
+  // Selection helpers
+  const updateCount=()=>{
+    const n=qsa('.row-check:checked').length;
+    const all=qsa('.row-check').length;
+    const th=qs('#th-select-all');
+    if(th) th.checked=(n===all && n>0);
+  };
+  qsa('.row-check').forEach(ch=>ch.addEventListener('change',updateCount));
+  const th=qs('#th-select-all');
+  if(th) th.addEventListener('change',e=>{ qsa('.row-check').forEach(ch=>ch.checked=e.target.checked); updateCount(); });
+  updateCount();
+
+  // Optional: on Next, persist only selected rows and their tariff choice
+  const next=qs('#next-btn');
+  if(next){
+    next.addEventListener('click',()=>{
+      const selected = qsa('#reroute-table tbody tr').filter(tr => tr.querySelector('.row-check')?.checked);
+      const payload = selected.map(tr=>{
+        const tds=qsa('td',tr);
+        const flow=tds[1].querySelector('span')?.textContent || '';
+        const tariff=tds[10].querySelector('select')?.value || '';
+        return { flow, tariff };
+      });
+      try{
+        const st=JSON.parse(localStorage.getItem('scenario_reroute')||'{}'); st.rows=payload;
+        localStorage.setItem('scenario_reroute', JSON.stringify(st));
+      }catch(e){}
+      // do not block existing navigation
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

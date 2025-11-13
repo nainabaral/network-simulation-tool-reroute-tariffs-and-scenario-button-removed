@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* v15 inline Save Scenario styles */
+    .form-grid{display:grid;gap:10px;grid-template-columns:1fr}
+    .input-text,.textarea{padding:10px;border:1px solid #E5E7EB;border-radius:10px;background:#fff;width:100%}
+    .textarea{min-height:90px}
+    .toast{position:fixed;bottom:16px;right:16px;background:#006A9E;color:#fff;padding:10px 12px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none}
+    .toast.show{display:block}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="reroute.html">← Previous</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"><a class="btn small" href="index.html">Finish</a></div>
+    </div>
+  </header>
+  <main class="container">
+    <section class="flow-steps" aria-label="Scenario steps">
+      <div class="step"><span class="bubble orange">1</span><span class="step-label">Scope</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue">2</span><span class="step-label">Exception Flow</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble yellow">3</span><span class="step-label">Flow Re‑routing</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue-300">4</span><span class="step-label">Mode of Transportation</span></div>
+      <div class="connector"></div>
+      <div class="step active"><span class="bubble orange">5</span><span class="step-label">Summary</span></div>
+    </section>
+    <section class="page-head"><h1>Summary</h1></section>
+    <section class="card">
+      <div id="summary"></div>
+    </section>
+
+    <section class="card">
+      <h2>Save Scenario</h2>
+      <div class="form-grid">
+        <label>Scenario name <input id="scn-name" class="input-text" placeholder="e.g., test 3" required></label>
+        <label>Description (optional) <textarea id="scn-desc" class="textarea" placeholder="Short description"></textarea></label>
+        <div style="display:flex;gap:8px">
+          <button id="save-scenario" class="btn primary" type="button">Save to Library</button>
+          <a class="btn" href="index.html">Back to Library</a>
+        </div>
+      </div>
+    </section>
+    <div id="toast" class="toast">Saved to Library</div>
+
+  </main>
+
+  <script>
+  function read(name){ try{ return JSON.parse(localStorage.getItem(name)||'null'); }catch(e){ return null; } }
+  const cfg = read('scenario_new_config');
+  const exc = read('scenario_exception_rows')||[];
+  const flows = read('scenario_flows')||[];
+
+  function row(name, data){ return '<tr><td><b>'+name+'</b></td><td><pre>'+JSON.stringify(data, null, 2)+'</pre></td></tr>'; }
+
+  document.getElementById('summary').innerHTML = `
+    <table class="table" style="width:98%">
+      <thead><tr><th style="background:#fff;color:#111">Section</th><th style="background:#fff;color:#111">Data</th></tr></thead>
+      <tbody>
+        ${row('Configuration', cfg)}
+        ${row('Exception Rows ('+(exc.length||0)+')', exc)}
+        ${row('Flows ('+(flows.length||0)+')', flows)}
+      </tbody>
+    </table>`;
+  
+  // v15: Save Scenario into Library (inline-only change)
+  function readLS(key, fallback){ try{ const v = JSON.parse(localStorage.getItem(key)||'null'); return (v===null?fallback:v); }catch(e){ return fallback; } }
+  const modeRows = readLS('scenario_mode_rows', []);
+  const cfg = readLS('scenario_new_config', {});
+
+  function deriveMarket(rows){
+    const regs = new Set();
+    rows.forEach(r => { if(r.oReg) regs.add(r.oReg); if(r.dReg) regs.add(r.dReg); });
+    const a = Array.from(regs);
+    if(a.length===0) return 'Global';
+    if(a.length===1) return a[0];
+    return a.slice(0,2).join(' & ');
+  }
+  function baseRows(){
+    return [
+      {"id":"test-1","name":"test 1","description":"Baseline Atlantic flow","brands":["Oncology"],"market":"US & EU","forecastVersion":{"type":"Supply","month":"November","year":2025},"selectedPeriod":"Nov 2025 – Jan 2026","selectedTime":"Week 45 – Week 04","materialType":"Finished Goods","users":["Naina (Owner)","Priya","Stefan"]},
+      {"id":"test-2","name":"test 2","description":"Pacific optimization","brands":["Cardio","Oncology"],"market":"US & APAC","forecastVersion":{"type":"Demand","month":"October","year":2025},"selectedPeriod":"Oct 2025 – Dec 2025","selectedTime":"Week 40 – Week 52","materialType":"API","users":["Naina (Owner)","Alex"]},
+      {"id":"demo-1","name":"demo 1","description":"EMEA regional lanes","brands":["Immunology"],"market":"EMEA","forecastVersion":{"type":"Supply","month":"September","year":2025},"selectedPeriod":"Sep 2025 – Nov 2025","selectedTime":"Week 36 – Week 48","materialType":"Finished Goods","users":["Priya (Owner)","Daniel"]}
+    ];
+  }
+  function slugify(s){ return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+
+  document.getElementById('save-scenario').addEventListener('click', () => {
+    const nameEl = document.getElementById('scn-name');
+    const descEl = document.getElementById('scn-desc');
+    const name = (nameEl.value||'').trim();
+    if(!name){ alert('Please enter a scenario name.'); return; }
+    const id = slugify(name) || ('scenario-'+Date.now());
+
+    const existing = readLS('scenario_library_rows', null);
+    const rows = (existing && Array.isArray(existing)) ? existing : baseRows();
+
+    const market = deriveMarket(modeRows);
+    const fv = cfg && cfg.volumeForecastVersion ? cfg.volumeForecastVersion : {type: (cfg && cfg.forecastType)||'Supply', month: 'November', year: 2025};
+    const period = cfg && cfg.period ? `${cfg.period.start.month} ${cfg.period.start.year} – ${cfg.period.end.month} ${cfg.period.end.year}` : '—';
+    const materialType = (cfg && Array.isArray(cfg.materials) && cfg.materials.length) ? cfg.materials[0] : 'Finished Goods';
+
+    const newRow = {
+      id, name,
+      description: descEl.value || 'Saved from builder',
+      brands: ["Oncology"],
+      market,
+      forecastVersion: { type: (cfg && cfg.forecastType)||'Supply', month: fv.month, year: fv.year },
+      selectedPeriod: period,
+      selectedTime: '—',
+      materialType,
+      users: ["Naina (Owner)"]
+    };
+    const idx = rows.findIndex(r => r.id === id);
+    if(idx >= 0) rows[idx] = newRow; else rows.push(newRow);
+
+    localStorage.setItem('scenario_library_rows', JSON.stringify(rows));
+    localStorage.setItem('scenario_library_selected', id);
+
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(()=>{ toast.classList.remove('show'); window.location.href = 'index.html'; }, 800);
+  });
+  // end v15
+  </script>
+
+</body>
+</html>

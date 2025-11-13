@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="scope.html">← Previous</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"><a class="btn small" href="summary.html">Skip to Summary</a></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="flow-steps" aria-label="Scenario steps">
+      <div class="step"><span class="bubble orange">1</span><span class="step-label">Scope</span></div>
+      <div class="connector"></div>
+      <div class="step active"><span class="bubble blue">2</span><span class="step-label">Exception Flow</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble yellow">3</span><span class="step-label">Flow Re‑routing</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue-300">4</span><span class="step-label">Mode of Transportation</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble orange">5</span><span class="step-label">Summary</span></div>
+    </section>
+
+    <section class="page-head">
+      <h1>Exception Table</h1>
+    </section>
+
+    <div class="required-note">* Required Fields</div>
+
+    <div class="toolbar">
+      <a class="link" href="#" id="create-node">Create Node</a>
+      <button class="btn" id="add-row">+ Add New Row</button>
+    </div>
+
+    <section class="table-wrap">
+      <div class="table-scroll" style="overflow-x:auto;">
+<table id="exc-table" aria-label="Exception table">
+        <thead>
+          <tr>
+            <th>Brand <span class="meta">*</span></th>
+            <th>Material Text <span class="meta">*</span></th>
+            <th>Material Type <span class="meta">*</span></th>
+            <th>Operating Unit</th>
+            <th>Market (ISO 2)</th>
+            <th>12M Forecast <span class="meta">*</span></th>
+            <th>UOM <span class="meta">*</span></th>
+            <th>Units/Pallet <span class="meta">*</span></th>
+            <th>Gross Weight(g) <span class="meta">*</span></th>
+            <th>Actions</th>
+          
+            <th>Node 1</th>
+            <th>Node 2</th>
+            <th>Node 3</th>
+            <th>Node 4</th>
+          </tr>
+        </thead>
+        <tbody id="exc-body">
+          <tr id="empty-row"><td class="table-empty" colspan="10">Select '+ Add New Row' to manually add products if needed</td>
+      <td><input class="node-input" type="text" placeholder="Node 1" /></td>
+      <td><input class="node-input" type="text" placeholder="Node 2" /></td>
+      <td><input class="node-input" type="text" placeholder="Node 3" /></td>
+      <td><input class="node-input" type="text" placeholder="Node 4" /></td>
+    </tr>
+        </tbody>
+      </table>
+</div>
+    </section>
+
+    <div class="nav-actions">
+      <a class="btn ghost" href="scope.html">Previous</a>
+      <div style="display:flex;gap:10px">
+        <a class="btn" href="summary.html">Skip to Summary</a>
+        <button class="btn primary" id="next-btn">Next</button>
+      </div>
+    </div>
+  </main>
+
+  
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const brands = ["Oncology","Cardio","Immunology","Respiratory"];
+  const matTypes = ["Finished Goods","API","Intermediates","Packaging","Cold Chain","Controlled Substances"];
+  const opUnits = ["Basel","Dublin","Singapore","New Jersey","Hamburg"];
+  const iso2 = ["US","CH","DE","IE","BR","SG","JP","GB","FR","IT","ES"];
+  const uoms = ["EA","CS","KG","G","L"];
+  const bodyEl = document.getElementById('exc-body') || document.querySelector('#exc-table tbody');
+  const emptyRow = document.getElementById('empty-row');
+
+  function makeSelect(options, required=false, value=""){
+    const sel = document.createElement('select');
+    sel.className = 'inline-select';
+    if(required) sel.required = true;
+    sel.innerHTML = '<option value="" '+(value===''?'selected':'')+' disabled hidden>Select…</option>' +
+      options.map(o=>`<option ${o===value?'selected':''}>${o}</option>`).join('');
+    return sel;
+  }
+  function makeInput(type='text', required=false, value='', attrs={}){
+    const el = document.createElement('input');
+    el.type = type;
+    el.className='inline-input';
+    el.value=value||'';
+    if(required) el.required = true;
+    Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+    return el;
+  }
+
+  function readRow(tr){
+    const c = tr.querySelectorAll('td');
+    return {
+      brand:c[0]?.querySelector('select')?.value||'',
+      materialText:c[1]?.querySelector('input')?.value||'',
+      materialType:c[2]?.querySelector('select')?.value||'',
+      operatingUnit:c[3]?.querySelector('select')?.value||'',
+      market:c[4]?.querySelector('select')?.value||'',
+      forecast:c[5]?.querySelector('input')?.value||'',
+      uom:c[6]?.querySelector('select')?.value||'',
+      unitsPerPallet:c[7]?.querySelector('input')?.value||'',
+      grossWeight:c[8]?.querySelector('input')?.value||'',
+      node1:c[9]?.querySelector('input')?.value||'',
+      node2:c[10]?.querySelector('input')?.value||'',
+      node3:c[11]?.querySelector('input')?.value||'',
+      node4:c[12]?.querySelector('input')?.value||''
+    };
+  }
+
+  function addRow(prefill={}){
+    if(emptyRow) emptyRow.remove();
+    const tr = document.createElement('tr');
+    const tdBrand=document.createElement('td'); tdBrand.appendChild(makeSelect(brands,true,prefill.brand));
+    const tdTxt=document.createElement('td'); tdTxt.appendChild(makeInput('text',true,prefill.materialText,{placeholder:'Material name'}));
+    const tdType=document.createElement('td'); tdType.appendChild(makeSelect(matTypes,true,prefill.materialType));
+    const tdOU=document.createElement('td'); tdOU.appendChild(makeSelect(opUnits,false,prefill.operatingUnit));
+    const tdISO=document.createElement('td'); tdISO.appendChild(makeSelect(iso2,false,prefill.market));
+    const tdF=document.createElement('td'); tdF.appendChild(makeInput('number',true,prefill.forecast||'',{min:'0',step:'1'}));
+    const tdUOM=document.createElement('td'); tdUOM.appendChild(makeSelect(uoms,true,prefill.uom));
+    const tdUP=document.createElement('td'); tdUP.appendChild(makeInput('number',true,prefill.unitsPerPallet||'',{min:'0',step:'1'}));
+    const tdGW=document.createElement('td'); tdGW.appendChild(makeInput('number',true,prefill.grossWeight||'',{min:'0',step:'1'}));
+    const tdN1=document.createElement('td'); tdN1.appendChild(makeInput('text',false,prefill.node1||'',{placeholder:'Node 1'}));
+    const tdN2=document.createElement('td'); tdN2.appendChild(makeInput('text',false,prefill.node2||'',{placeholder:'Node 2'}));
+    const tdN3=document.createElement('td'); tdN3.appendChild(makeInput('text',false,prefill.node3||'',{placeholder:'Node 3'}));
+    const tdN4=document.createElement('td'); tdN4.appendChild(makeInput('text',false,prefill.node4||'',{placeholder:'Node 4'}));
+    const tdAct=document.createElement('td');
+    const del=document.createElement('button'); del.className='btn small danger'; del.textContent='Delete';
+    const dup=document.createElement('button'); dup.className='btn small ghost'; dup.textContent='Duplicate'; dup.style.marginLeft='6px';
+    del.onclick=()=>tr.remove();
+    dup.onclick=()=>addRow(readRow(tr));
+    tdAct.appendChild(dup); tdAct.appendChild(del);
+    [tdBrand,tdTxt,tdType,tdOU,tdISO,tdF,tdUOM,tdUP,tdGW,tdN1,tdN2,tdN3,tdN4,tdAct].forEach(td=>tr.appendChild(td));
+    bodyEl.appendChild(tr);
+  }
+
+  const addBtn=document.getElementById('add-row');
+  if(addBtn){ addBtn.addEventListener('click',()=>addRow()); }
+
+  const nextBtn=document.getElementById('next-btn');
+  if(nextBtn){
+    nextBtn.addEventListener('click',()=>{
+      const rows=Array.from(bodyEl.querySelectorAll('tr')).map(readRow).filter(r=>r.brand);
+      localStorage.setItem('scenario_exception_rows',JSON.stringify(rows));
+      window.location.href='reroute.html';
+    });
+  }
+});
+</script>
+</body>
+</html>
+

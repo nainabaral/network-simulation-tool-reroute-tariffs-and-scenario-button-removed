@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Local styles just for this page to make the toggle obvious and accessible */
+    .toggle-group{display:flex;gap:10px;flex-wrap:wrap}
+    .toggle{padding:8px 12px;border-radius:999px;border:1px solid #E5E7EB;background:#fff;cursor:pointer}
+    .toggle[aria-pressed="true"]{border-color:#006A9E;background:#006A9E;color:#fff}
+    .field>label{display:block;margin-bottom:6px;color:#475569}
+    .dropdown{min-width:150px}
+    #materials-checks{display:flex;flex-direction:column;gap:8px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="create.html">← Back</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Configure Scenario</h1>
+      <p class="muted">Choose forecast type, version, materials, and period.</p>
+    </section>
+
+    <section class="card">
+      <form id="config-form" aria-label="Scenario configuration form">
+        <div class="grid two">
+          <div class="field">
+            <label>Forecast type</label>
+            <div class="toggle-group" role="group" aria-label="Forecast type">
+              <button type="button" class="toggle" data-type="Supply" aria-pressed="true">Supply</button>
+              <button type="button" class="toggle" data-type="Demand" aria-pressed="false">Demand</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Volume Forecast Version (Month, Year)</label>
+            <div style="display:flex;gap:8px">
+              <select id="ver-month" class="dropdown"></select>
+              <select id="ver-year" class="dropdown"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label>Material Type</label>
+            <div id="materials-checks"></div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label>Start Date (Month, Year)</label>
+            <div style="display:flex;gap:8px">
+              <select id="start-month" class="dropdown"></select>
+              <select id="start-year" class="dropdown"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>End Date (Month, Year)</label>
+            <div style="display:flex;gap:8px">
+              <select id="end-month" class="dropdown"></select>
+              <select id="end-year" class="dropdown"></select>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn primary" type="submit">Submit &amp; Go to Scope</button>
+          <a class="btn ghost" href="create.html">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+  // --- Helpers
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const now = new Date(); const curM = now.getMonth(); const curY = now.getFullYear();
+  function fillMonthYear(mSel, ySel, m=curM, y=curY){
+    mSel.innerHTML = months.map((name,idx)=>`<option value="${name}" ${idx===m?'selected':''}>${name}</option>`).join('');
+    const years = []; for(let i=-1;i<=3;i++) years.push(y+i);
+    ySel.innerHTML = years.map(v=>`<option value="${v}" ${v===y?'selected':''}>${v}</option>`).join('');
+  }
+  const verM = document.getElementById('ver-month'); const verY = document.getElementById('ver-year');
+  const sM = document.getElementById('start-month'); const sY = document.getElementById('start-year');
+  const eM = document.getElementById('end-month'); const eY = document.getElementById('end-year');
+  fillMonthYear(verM, verY); fillMonthYear(sM, sY); fillMonthYear(eM, eY, (curM+2)%12, curY + (curM>9?1:0));
+
+  // --- Toggle logic (robust)
+  let forecastType = "Supply";
+  const toggles = Array.from(document.querySelectorAll('.toggle-group .toggle'));
+  
+  // Apply initial state visibility for materials
+  (function(){
+    const pressed = toggles.find(b => b.getAttribute('aria-pressed') === 'true') || toggles[0];
+    if (pressed) setPressed(pressed); /*__APPLY_INITIAL_TOGGLE__*/
+  })();
+function setPressed(btn){
+    toggles.forEach(b => b.setAttribute('aria-pressed','false'));
+    btn.setAttribute('aria-pressed','true');
+    forecastType = btn.getAttribute('data-type');
+  
+    // Show materials only for Supply
+    (function(){
+      const matWrap = document.getElementById('materials-checks');
+      if(matWrap){
+        const field = matWrap.closest('.field') || matWrap;
+        if (forecastType === 'Supply'){
+          field.style.display = '';
+        } else {
+          // Hide and clear any selections so Demand doesn't carry material filters
+          field.style.display = 'none';
+          Array.from(field.querySelectorAll('.mat-check')).forEach(ch => ch.checked = false);
+        }
+      }
+    })();
+}
+  toggles.forEach(btn => btn.addEventListener('click', () => setPressed(btn)));
+
+  // Restore from a previous partial config if present
+  try {
+    const existing = JSON.parse(localStorage.getItem('scenario_new_config')||'null');
+    if(existing && existing.forecastType){
+      forecastType = existing.forecastType;
+      const btn = document.querySelector(`.toggle[data-type="${forecastType}"]`);
+      if(btn) setPressed(btn);
+    }
+    if(existing && existing.volumeForecastVersion){
+      verM.value = existing.volumeForecastVersion.month;
+      verY.value = existing.volumeForecastVersion.year;
+    }
+    if(existing && existing.period){
+      sM.value = existing.period.start.month; sY.value = existing.period.start.year;
+      eM.value = existing.period.end.month;   eY.value = existing.period.end.year;
+    }
+  } catch(e){}
+
+  // Materials
+  const materialOptions = ["Drug Substance","Drug Product","Intermediate","Packaging Material","Auxiliary Material","Finished Goods","Trading Goods"];
+  const checksWrap = document.getElementById('materials-checks');
+  checksWrap.innerHTML = materialOptions.map(m => `<label><input type="checkbox" value="${m}" class="mat-check" /> ${m}</label>`).join('');
+  function getMaterials(){ return Array.from(document.querySelectorAll('.mat-check:checked')).map(ch=>ch.value); }
+
+  // Submit
+  document.getElementById('config-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const materials = getMaterials();
+    const config = {
+      forecastType,
+      volumeForecastVersion: { month: verM.value, year: Number(verY.value) },
+      materials,
+      period: {
+        start: { month: sM.value, year: Number(sY.value) },
+        end:   { month: eM.value, year: Number(eY.value) }
+      }
+    };
+    localStorage.setItem('scenario_new_config', JSON.stringify(config));
+    window.location.href = 'scope.html';
+  });
+  </script>
+</body>
+</html>

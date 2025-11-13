@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Simulation Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Inline, page-local styles so other pages remain untouched */
+    .icon-btn{background:none;border:0;cursor:pointer;padding:4px;border-radius:8px}
+    .icon-btn:hover{background:rgba(0,106,158,.08)}
+    .icon{width:18px;height:18px;display:inline-block}
+    .icon svg{width:18px;height:18px;fill:#006A9E}
+    dialog.modal{border:1px solid #E5E7EB;border-radius:12px;padding:14px;max-width:360px}
+    dialog::backdrop{background:rgba(0,0,0,.35)}
+    dialog[open]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff}
+    .modal h3{margin:0 0 6px 0}
+    .modal .fields{display:grid;gap:8px}
+    .modal .fields label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .modal .actions{margin-top:10px;display:flex;justify-content:flex-end;gap:8px}
+    .percent{width:90px}
+    .invalid-note{color:#B91C1C;font-size:13px;margin-top:4px;display:none}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="left"><a class="btn small" href="reroute.html">← Previous</a></div>
+      <div class="center-title"> Network Simulation Tool </div>
+      <div class="right"><a class="btn small" href="summary.html">Skip to Summary</a></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="flow-steps" aria-label="Scenario steps">
+      <div class="step"><span class="bubble orange">1</span><span class="step-label">Scope</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble blue">2</span><span class="step-label">Exception Flow</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble yellow">3</span><span class="step-label">Flow Re‑routing</span></div>
+      <div class="connector"></div>
+      <div class="step active"><span class="bubble blue-300">4</span><span class="step-label">Mode of Transportation</span></div>
+      <div class="connector"></div>
+      <div class="step"><span class="bubble orange">5</span><span class="step-label">Summary</span></div>
+    </section>
+
+    <section class="page-head">
+      <h1>Mode of Transportation</h1>
+      <p class="muted">Click the pencil to edit %Road / %Sea / %Air. They must add up to 100.</p>
+    </section>
+
+    <section class="table-wrap table-mini">
+      <table id="mode-table" aria-label="Mode of Transportation table">
+        <thead>
+          <tr>
+            <th style="width:36px"><input type="checkbox" id="th-select-all"></th>
+            <th>Lane</th>
+            <th>Temperature</th>
+            <th>Node of Origin</th>
+            <th>Node of Destination</th>
+            <th>%Road</th>
+            <th>%Sea</th>
+            <th>%Air</th>
+            <th>Shipping Solutions (Air)</th>
+            <th>Total PAL</th>
+            <th>Total Shipments</th>
+            <th>Last Update</th>
+            <th>Origin Sub-Region</th>
+            <th>Origin Region</th>
+            <th>Destination Sub-Region</th>
+            <th>Destination Region</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="nav-actions">
+        <a class="btn ghost" href="reroute.html">← Previous</a>
+        <a class="btn primary" href="summary.html">Next: Summary →</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit dialog (self-contained) -->
+  <dialog id="edit-dialog" class="modal" aria-labelledby="dlg-title">
+    <h3 id="dlg-title">Edit Mode Split</h3>
+    <form method="dialog">
+      <div class="fields">
+        <label>Road % <input id="edit-road" class="inline-input percent" type="number" min="0" max="100" step="1"></label>
+        <label>Sea %  <input id="edit-sea"  class="inline-input percent" type="number" min="0" max="100" step="1"></label>
+        <label>Air %  <input id="edit-air"  class="inline-input percent" type="number" min="0" max="100" step="1"></label>
+      </div>
+      <div id="sum-note" class="invalid-note">Percentages must sum to 100.</div>
+      <div class="actions">
+        <button type="reset" id="dlg-cancel" class="btn">Cancel</button>
+        <button id="dlg-save" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+  const qs = s => document.querySelector(s);
+  const qsa = s => Array.from(document.querySelectorAll(s));
+
+  // Seed natural hypothetical lanes (12). We do NOT touch other pages or styles.
+  const today = new Date().toISOString().slice(0,10);
+  const seedRows = [
+    {id:"LANE-101", lane:"Basel-DC → New Jersey-DC",      temp:"No",  origin:"Basel-DC",        destination:"New Jersey-DC", pctRoad:10, pctSea:30, pctAir:60, airSolution:"Priority", totalPAL:128, totalShip:560, lastUpdate:today, oSub:"Western Europe",  oReg:"EMEA", dSub:"North America",  dReg:"AMER"},
+    {id:"LANE-102", lane:"Dublin-Plant → São Paulo-DC",   temp:"Yes", origin:"Dublin-Plant",    destination:"São Paulo-DC",  pctRoad:18, pctSea:72, pctAir:10, airSolution:"Economy", totalPAL:82,  totalShip:380, lastUpdate:today, oSub:"Western Europe",  oReg:"EMEA", dSub:"South America",  dReg:"AMER"},
+    {id:"LANE-103", lane:"Singapore-Hub → Tokyo-DC",      temp:"Yes", origin:"Singapore-Hub",   destination:"Tokyo-DC",      pctRoad:30, pctSea:55, pctAir:15, airSolution:"Express",  totalPAL:64,  totalShip:620, lastUpdate:today, oSub:"South-East Asia", oReg:"APAC", dSub:"East Asia",      dReg:"APAC"},
+    {id:"LANE-104", lane:"New York-DC → Hamburg-DC",      temp:"No",  origin:"New York-DC",     destination:"Hamburg-DC",    pctRoad:22, pctSea:53, pctAir:25, airSolution:"Economy", totalPAL:112, totalShip:430, lastUpdate:today, oSub:"North America",   oReg:"AMER", dSub:"Western Europe", dReg:"EMEA"},
+    {id:"LANE-105", lane:"Shanghai-DC → Los Angeles-DC",  temp:"No",  origin:"Shanghai-DC",     destination:"Los Angeles-DC",pctRoad:18, pctSea:62, pctAir:20, airSolution:"Priority", totalPAL:150, totalShip:505, lastUpdate:today, oSub:"East Asia",       oReg:"APAC", dSub:"North America",  dReg:"AMER"},
+    {id:"LANE-106", lane:"Oslo-Plant → Tokyo-DC",         temp:"Yes", origin:"Oslo-Plant",      destination:"Tokyo-DC",      pctRoad:12, pctSea:70, pctAir:18, airSolution:"Express",  totalPAL:58,  totalShip:300, lastUpdate:today, oSub:"Northern Europe", oReg:"EMEA", dSub:"East Asia",      dReg:"APAC"},
+    {id:"LANE-107", lane:"Mumbai-Plant → Singapore-Hub",  temp:"Yes", origin:"Mumbai-Plant",    destination:"Singapore-Hub", pctRoad:20, pctSea:64, pctAir:16, airSolution:"Express",  totalPAL:92,  totalShip:350, lastUpdate:today, oSub:"South Asia",      oReg:"APAC", dSub:"South-East Asia",dReg:"APAC"},
+    {id:"LANE-108", lane:"Johannesburg-DC → Cairo-DC",    temp:"No",  origin:"Johannesburg-DC", destination:"Cairo-DC",      pctRoad:80, pctSea: 0, pctAir:20, airSolution:"Express",  totalPAL:55,  totalShip:240, lastUpdate:today, oSub:"Southern Africa", oReg:"EMEA", dSub:"Northern Africa",dReg:"EMEA"},
+    {id:"LANE-109", lane:"Toronto-DC → Mexico City-DC",   temp:"No",  origin:"Toronto-DC",      destination:"Mexico City-DC",pctRoad:65, pctSea: 0, pctAir:35, airSolution:"Economy", totalPAL:70,  totalShip:260, lastUpdate:today, oSub:"North America",   oReg:"AMER", dSub:"North America",  dReg:"AMER"},
+    {id:"LANE-110", lane:"Zurich-Plant → Riyadh-DC",      temp:"Yes", origin:"Zurich-Plant",    destination:"Riyadh-DC",     pctRoad:50, pctSea:10, pctAir:40, airSolution:"Priority", totalPAL:66,  totalShip:210, lastUpdate:today, oSub:"Western Europe",  oReg:"EMEA", dSub:"Western Asia",   dReg:"EMEA"},
+    {id:"LANE-111", lane:"Seoul-DC → Sydney-DC",          temp:"No",  origin:"Seoul-DC",        destination:"Sydney-DC",     pctRoad: 5, pctSea:65, pctAir:30, airSolution:"Express",  totalPAL:88,  totalShip:320, lastUpdate:today, oSub:"East Asia",       oReg:"APAC", dSub:"Oceania",        dReg:"APAC"},
+    {id:"LANE-112", lane:"Paris-DC → Warsaw-DC",          temp:"No",  origin:"Paris-DC",        destination:"Warsaw-DC",     pctRoad:80, pctSea: 0, pctAir:20, airSolution:"Priority", totalPAL:60,  totalShip:280, lastUpdate:today, oSub:"Western Europe",  oReg:"EMEA", dSub:"Central Europe", dReg:"EMEA"}
+  ];
+
+  // Load saved rows or use seed; store to localStorage so Summary can read it (unchanged Summary page)
+  let rows;
+  try {
+    const saved = JSON.parse(localStorage.getItem('scenario_mode_rows') || 'null');
+    rows = (saved && Array.isArray(saved) && saved.length) ? saved : seedRows.slice();
+  } catch(e){
+    rows = seedRows.slice();
+  }
+  localStorage.setItem('scenario_mode_rows', JSON.stringify(rows));
+
+  const tbody = qs('#mode-table tbody');
+
+  function render(){
+    tbody.innerHTML = rows.map((r,i)=>`
+      <tr data-id="${r.id}">
+        <td><input type="checkbox" class="row-check"></td>
+        <td>${r.lane}</td>
+        <td>${r.temp}</td>
+        <td>${r.origin}</td>
+        <td>${r.destination}</td>
+        <td>${r.pctRoad}%</td>
+        <td>${r.pctSea}%</td>
+        <td>${r.pctAir}%</td>
+        <td>${r.airSolution}</td>
+        <td>${r.totalPAL}</td>
+        <td>${r.totalShip}</td>
+        <td>${r.lastUpdate}</td>
+        <td>${r.oSub}</td>
+        <td>${r.oReg}</td>
+        <td>${r.dSub}</td>
+        <td>${r.dReg}</td>
+        <td>
+          <button class="icon-btn edit" title="Edit mode split" data-idx="${i}">
+            <span class="icon">
+              <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm18-11.04a1.003 1.003 0 0 0 0-1.42l-1.79-1.79a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.29-1.37z"/></svg>
+            </span>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  render();
+
+  // Select-all
+  qs('#th-select-all').addEventListener('change', (e) => {
+    const on = e.target.checked; qsa('.row-check').forEach(ch => ch.checked = on);
+  });
+
+  // Dialog logic (no global CSS touched)
+  const dlg = qs('#edit-dialog');
+  const roadInp = qs('#edit-road'), seaInp = qs('#edit-sea'), airInp = qs('#edit-air'), sumNote = qs('#sum-note');
+  let editingIndex = -1;
+
+  function openEditor(idx){
+    editingIndex = idx;
+    const row = rows[idx];
+    roadInp.value = row.pctRoad; seaInp.value = row.pctSea; airInp.value = row.pctAir;
+    sumNote.style.display = 'none';
+    if(dlg.showModal){ dlg.showModal(); } else { dlg.setAttribute('open',''); }
+  }
+
+  function closeEditor(){
+    if(dlg.close){ dlg.close(); } else { dlg.removeAttribute('open'); }
+  }
+
+  function saveEditor(){
+    const road = Number(roadInp.value||0), sea = Number(seaInp.value||0), air = Number(airInp.value||0);
+    if(road + sea + air !== 100){ sumNote.style.display = 'block'; return false; }
+    const row = rows[editingIndex];
+    row.pctRoad = road; row.pctSea = sea; row.pctAir = air;
+    row.lastUpdate = new Date().toISOString().slice(0,10);
+    localStorage.setItem('scenario_mode_rows', JSON.stringify(rows));
+    render();
+    return true;
+  }
+
+  // Event delegation for the pencil
+  const tbodyEl = tbody;
+  tbodyEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.edit');
+    if(btn){ openEditor(Number(btn.getAttribute('data-idx'))); }
+  });
+
+  qs('#dlg-save').addEventListener('click', (e) => { e.preventDefault(); if(saveEditor()) closeEditor(); });
+  qs('#dlg-cancel').addEventListener('click', (e) => { e.preventDefault(); closeEditor(); });
+  </script>
+</body>
+</html>

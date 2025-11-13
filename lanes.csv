@@ -1,0 +1,13 @@
+Scenario,Origin node,Origin country,Destination node,Destination country,Lane type,No of shipments,Total weight (kg),%Road,%Sea,%Air,Air tCO2,Sea tCO2,Road tCO2,tCO2 Total,Cost Air,Cost Sea,Cost Road,Cost Total,Lead Air (days),Lead Sea (days),Lead Road (days),Lead Avg (days),SKUs,Lanes,Certainty,Consolidation
+test 1,Basel-DC,Switzerland,New Jersey-DC,USA,Intercontinental,540,820000,10%,30%,60%,320,90,10,420,1650000,380000,50000,2080000,6,28,10,14,420,68,0.78,0.35
+test 1,Dublin-Plant,Ireland,São Paulo-DC,Brazil,Intercontinental,380,510000,20%,70%,10%,160,40,10,210,600000,100000,20000,720000,7,32,12,17,310,51,0.64,0.58
+test 1,New York-Plant,USA,Hamburg-DC,Germany,Intercontinental,420,580000,15%,70%,15%,190,85,25,300,780000,410000,90000,1280000,6,26,9,14,360,60,0.72,0.46
+demo1,Singapore-Hub,Singapore,Tokyo-DC,Japan,Regional,640,260000,35%,50%,15%,60,28,8,96,140000,80000,20000,240000,4,18,8,10,220,38,0.82,0.73
+demo1,New York-Plant,USA,Hamburg-DC,Germany,Intercontinental,450,600000,20%,65%,15%,210,70,30,310,800000,400000,100000,1300000,6,26,9,14,390,62,0.71,0.42
+demo1,Basel-DC,Switzerland,New Jersey-DC,USA,Intercontinental,520,790000,12%,35%,53%,300,100,15,415,1550000,420000,60000,2030000,6,29,10,15,430,70,0.76,0.38
+demo1,Shanghai-DC,China,Los Angeles-DC,USA,Intercontinental,540,920000,14%,74%,12%,160,120,24,304,350000,1120000,110000,1580000,7,20,9,12,365,58,0.67,0.54
+test 2,Shanghai-DC,China,Los Angeles-DC,USA,Intercontinental,520,900000,15%,75%,10%,150,110,20,280,300000,1100000,100000,1500000,7,21,9,12,360,55,0.69,0.50
+test 2,Basel-DC,Switzerland,New Jersey-DC,USA,Intercontinental,560,840000,8%,32%,60%,340,95,12,447,1700000,360000,45000,2105000,6,28,10,14,440,72,0.80,0.33
+test 2,Dublin-Plant,Ireland,São Paulo-DC,Brazil,Intercontinental,400,530000,18%,70%,12%,120,85,18,223,620000,90000,25000,735000,7,31,11,16,320,52,0.66,0.60
+test 2,Singapore-Hub,Singapore,Tokyo-DC,Japan,Regional,660,270000,33%,52%,15%,65,30,10,105,150000,85000,18000,253000,5,17,8,10,230,39,0.84,0.75
+test 2,New York-Plant,USA,Hamburg-DC,Germany,Intercontinental,470,610000,22%,60%,18%,200,85,35,320,820000,420000,110000,1350000,6,25,9,13,395,63,0.73,0.44
